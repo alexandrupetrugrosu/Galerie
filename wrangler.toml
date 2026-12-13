@@ -1,0 +1,26 @@
+name = "galerie"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+# Statische Dateien (Design, Schriften, Admin-Seite)
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# Bilder-Speicher
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "alexsportsphotos-galerie"
+
+# Einmal am Tag abgelaufene Galerien löschen (04:15 UTC)
+[triggers]
+crons = ["15 4 * * *"]
+
+[vars]
+# Bis zum Domain-Umzug zeigt alles auf die neue Website (workers.dev). Danach wieder: https://www.alexsportsphotos.de
+SITE_URL = "https://alexsportsphotoswebsite.grosu-alexandru-2017.workers.dev"
+GALLERY_URL = "https://galerie.alexsportsphotos.de"
+
+# Geheimnisse NICHT hier eintragen, sondern mit:
+#   npx wrangler secret put ADMIN_TOKEN
+#   npx wrangler secret put COOKIE_SECRET

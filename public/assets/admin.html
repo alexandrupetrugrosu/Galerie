@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Galerie-Verwaltung | Alexsportsphotos</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/galerie.css">
+<link rel="stylesheet" href="/assets/admin.css">
+</head>
+<body>
+<header class="top"><span class="logo">Galerie-Verwaltung</span><nav><a href="/">Öffentliche Übersicht</a><button class="btn btn-small btn-ghost" id="logout" type="button" hidden>Abmelden</button></nav></header>
+<main class="adm" id="adm">
+  <form id="login" class="adm-card" hidden>
+    <h1>Anmelden</h1>
+    <label for="tok">Admin-Schlüssel</label>
+    <input id="tok" type="password" autocomplete="current-password" required>
+    <p class="err" id="loginErr" hidden></p>
+    <button class="btn" type="submit">Anmelden</button>
+  </form>
+  <div id="view"></div>
+</main>
+<script src="/assets/admin.js" defer></script>
+</body>
+</html>

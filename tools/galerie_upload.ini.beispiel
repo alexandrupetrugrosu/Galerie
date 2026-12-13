@@ -1,0 +1,7 @@
+[galerie]
+; Adresse der Galerie (später: https://galerie.alexsportsphotos.de)
+url = https://galerie.DEINNAME.workers.dev
+; dein ADMIN_TOKEN – diese Datei NICHT in iCloud oder sonstwo hochladen
+token = HIER_DEIN_ADMIN_TOKEN
+; Export-Ordner, den das Skript beobachtet
+wurzel = %USERPROFILE%\iCloud\iCloudDrive\Galerie-Export

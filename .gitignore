@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+*.log
+tools/galerie_upload.ini
+tools/galerie_status.json
+__pycache__/
