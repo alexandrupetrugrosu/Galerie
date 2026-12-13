@@ -116,7 +116,7 @@
       password: el('input', { type: 'text', value: g.password || '', placeholder: 'leer = kein Passwort', autocomplete: 'off' }),
       gateView: el('input', { type: 'checkbox', checked: g.gateView }),
       gateDownload: el('input', { type: 'checkbox', checked: g.gateDownload }),
-      downloadCode: el('input', { type: 'text', value: g.downloadCode || '', placeholder: 'leer = Download frei', autocomplete: 'off' }),
+      downloadCode: el('input', { type: 'text', value: g.downloadCode || '', placeholder: 'leer = Download frei', autocomplete: 'off', inputmode: 'numeric', maxlength: '12' }),
       external: el('input', { type: 'url', value: g.external || '', placeholder: 'https://… (z. B. Pictrs-Galerie)' }),
       expires: el('input', { type: 'date', value: g.expires || '' }),
     };
@@ -124,6 +124,9 @@
     const err = el('p', { class: 'err', hidden: true });
     const plus60 = el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'in 60 Tagen', on: { click: () => {
       const d = new Date(); d.setDate(d.getDate() + 60); f.expires.value = d.toISOString().slice(0, 10);
+    } } });
+    const newPin = el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Neue PIN', on: { click: () => {
+      f.downloadCode.value = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0');
     } } });
     const settings = el('form', { class: 'adm-card' },
       el('h2', { text: 'Einstellungen' }),
@@ -136,7 +139,7 @@
         el('label', {}, f.gateDownload, el('span', {}, el('strong', { text: 'E-Mail vor dem Download' }), ' – Ansehen frei, Download erst nach E-Mail'))),
       el('div', { class: 'fields' },
         el('label', {}, 'Passwort', f.password),
-        el('label', {}, 'Download-Code (Ansehen frei, Download nur mit Code)', f.downloadCode),
+        el('label', {}, 'Download-PIN (Ansehen frei, Download nur mit PIN)', f.downloadCode, newPin),
         el('label', {}, 'Löscht sich am', f.expires, plus60)),
       el('label', {}, 'Externer Link statt eigener Galerie', f.external),
       el('p', { class: 'hint', text: 'Mit externem Link führt die Karte in der Übersicht direkt dorthin (z. B. Pictrs für Spiele ohne Buchung).' }),
@@ -157,11 +160,16 @@
     const copy = el('button', { class: 'btn btn-ghost', type: 'button', text: 'Link kopieren', on: { click: async () => {
       try { await navigator.clipboard.writeText(link); copy.textContent = 'Kopiert ✓'; } catch { prompt('Link:', link); }
     } } });
-    const share = navigator.share && el('button', { class: 'btn btn-ghost', type: 'button', text: 'Link teilen', on: { click: () => navigator.share({ url: link, title: g.title }).catch(() => {}) } });
+    // Fertige Nachricht fürs Team: Link und PIN in einem
+    const teamText = () => `Eure Bilder sind online: ${link}${f.downloadCode.value.trim() ? `\nDownload-PIN: ${f.downloadCode.value.trim()}` : ''}`;
+    const copyTeam = el('button', { class: 'btn btn-ghost', type: 'button', text: 'Link + PIN kopieren', on: { click: async () => {
+      try { await navigator.clipboard.writeText(teamText()); copyTeam.textContent = 'Kopiert ✓'; } catch { prompt('Nachricht:', teamText()); }
+    } } });
+    const share = navigator.share && el('button', { class: 'btn btn-ghost', type: 'button', text: 'Link + PIN teilen', on: { click: () => navigator.share({ text: teamText(), title: g.title }).catch(() => {}) } });
     const head = el('div', { class: 'adm-card' },
       el('h1', { text: g.title || g.slug }),
       el('p', { class: 'hint', text: link }),
-      el('div', { class: 'adm-row' }, el('a', { class: 'btn', href: link, target: '_blank', text: 'Galerie öffnen' }), copy, share));
+      el('div', { class: 'adm-row' }, el('a', { class: 'btn', href: link, target: '_blank', text: 'Galerie öffnen' }), copy, copyTeam, share));
 
     // Bilder
     const thumbs = el('div', { class: 'thumbs' });

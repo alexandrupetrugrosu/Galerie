@@ -210,18 +210,32 @@ async function emailGate(req, env, slug) {
   return json({ ok: true }, 200, { 'set-cookie': await grantCookie(env, meta, a.have, 'e') });
 }
 
-// Download-Code: Ansehen frei, Originale und ZIP erst mit dem richtigen Code
+// Download-PIN: Ansehen frei, Originale und ZIP erst mit der richtigen PIN.
+// Nach 20 Fehlversuchen pro Stunde ist die Galerie für weitere Versuche gesperrt.
+const PIN_MAX_FAILS = 20;
+const PIN_WINDOW_MS = 60 * 60 * 1000;
+function newPin() {
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 10000;
+  return String(n).padStart(4, '0');
+}
 async function codeGate(req, env, slug) {
   const meta = await getMeta(env, slug);
   if (!meta) return json({ error: 'Galerie nicht gefunden' }, 404);
   const a = await access(req, env, meta);
   if (!a.view) return json({ error: 'Kein Zugriff' }, 403);
   if (!meta.downloadCode) return json({ ok: true });
+  const failKey = `g/${slug}/_pinfail.json`;
+  const fails = await getJSON(env, failKey, { n: 0, since: 0 });
+  const now = Date.now();
+  if (now - fails.since > PIN_WINDOW_MS) { fails.n = 0; fails.since = now; }
+  if (fails.n >= PIN_MAX_FAILS) return json({ error: 'Zu viele falsche Versuche. Probier es in einer Stunde nochmal oder frag bei deinem Team nach.' }, 429);
   const body = await req.json().catch(() => ({}));
-  const code = String(body.code || '').trim().toLowerCase();
-  if (code !== meta.downloadCode.trim().toLowerCase()) {
+  const code = String(body.code || '').replace(/\s+/g, '').toLowerCase();
+  if (code !== meta.downloadCode.replace(/\s+/g, '').toLowerCase()) {
+    fails.n += 1;
+    await putJSON(env, failKey, fails);
     await new Promise((r) => setTimeout(r, 800)); // bremst Durchprobieren
-    return json({ error: 'Der Code stimmt nicht. Frag bei deinem Team nach.' }, 403);
+    return json({ error: 'Die PIN stimmt nicht. Frag bei deinem Team nach.' }, 403);
   }
   return json({ ok: true }, 200, { 'set-cookie': await grantCookie(env, meta, a.have, 'd') });
 }
@@ -382,6 +396,7 @@ async function admin(req, env, p, url) {
     if (!validSlug(slug)) return json({ error: 'Ungültige Adresse (nur a-z, 0-9, Bindestrich)' }, 400);
     if (await getMeta(env, slug)) return json({ error: 'Diese Adresse gibt es schon' }, 409);
     const meta = cleanMeta({ slug, created: new Date().toISOString() }, b);
+    if (!('downloadCode' in b)) meta.downloadCode = newPin();
     await saveMeta(env, meta);
     return json(meta, 201);
   }
@@ -508,8 +523,8 @@ ${ogImage ? `<meta property="og:image" content="${esc(ogImage)}"><meta name="twi
 </head>
 <body class="${cls}">
 <header class="top">
-  <a class="logo" href="${esc(site)}/">Alexsportsphotos</a>
-  <nav><a href="/">Galerien</a><a class="btn btn-small" href="${esc(site)}/#kontakt">Spiel anfragen</a></nav>
+  <a class="logo" href="${esc(site)}/">Alexsportsphotos<span class="dot">.</span></a>
+  <nav><a class="btn btn-ghost btn-small" href="/">Galerien</a><a class="btn btn-small" href="${esc(site)}/#kontakt">Spiel anfragen</a></nav>
 </header>
 ${body}
 <footer class="foot">
@@ -555,10 +570,10 @@ async function galleryPage(req, env, slug, url) {
   if (!meta) return notFound(env);
   if (meta.external) return Response.redirect(meta.external, 302);
   const a = await access(req, env, meta);
-  const head = `<section class="g-head"><h1>${esc(meta.title)}</h1>
-    <p class="g-meta">${esc(fmtDate(meta.date))}${meta.venue ? ` <span>${esc(meta.venue)}</span>` : ''}</p>
-    ${meta.note ? `<p class="g-note">${esc(meta.note)}</p>` : ''}
-    ${meta.reduced ? `<p class="g-note g-reduced">Die Bilder dieser Galerie sind inzwischen in Webgröße (2048 px). Ihr braucht sie in voller Qualität? <a href="${esc(env.SITE_URL || '')}/#kontakt">Schreibt mir</a>, dann schicke ich euch alle Bilder des Spiels.</p>` : ''}</section>`;
+  const reducedNote = meta.reduced ? `<p class="g-note g-reduced">Die Bilder dieser Galerie sind inzwischen in Webgröße (2048 px). Ihr braucht sie in voller Qualität? <a href="${esc(env.SITE_URL || '')}/#kontakt">Schreibt mir</a>, dann schicke ich euch alle Bilder des Spiels.</p>` : '';
+  const facts = `${esc(fmtDate(meta.date))}${meta.venue ? `, ${esc(meta.venue)}` : ''}`;
+  const head = `<section class="g-head"><p class="g-date">${facts}</p><h1>${esc(meta.title)}</h1>
+    ${meta.note ? `<p class="g-note">${esc(meta.note)}</p>` : ''}${reducedNote}</section>`;
   const noindex = true; // Galerien zeigen Jugendliche: nicht bei Google
   const og = !meta.password && meta.cover ? `${url.origin}/c/${slug}.jpg` : '';
   const title = `${meta.title} | Alexsportsphotos`;
@@ -576,6 +591,21 @@ async function galleryPage(req, env, slug, url) {
   }
 
   const images = a.view ? await cachedImages(env, slug) : [];
+  const bytes = images.reduce((t, i) => t + i.s, 0);
+  const size = bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1).replace('.', ',')} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+  const coverImg = meta.cover && images.some((i) => i.n === meta.cover)
+    ? `<img class="hero-img" src="/i/${esc(slug)}/m/${esc(meta.cover)}" alt="" fetchpriority="high" decoding="async"${coverStyle(meta.coverPos)}>` : '';
+  const hero = `<section class="hero${coverImg ? '' : ' hero-plain'}">${coverImg}
+    <div class="hero-in">
+      <p class="g-date">${facts}</p>
+      <h1>${esc(meta.title)}</h1>
+      ${meta.note ? `<p class="g-note">${esc(meta.note)}</p>` : ''}
+      ${images.length ? `<div class="hero-row">
+        <dl class="hero-stats"><div><dt>Bilder</dt><dd>${images.length}</dd></div><div><dt>Größe</dt><dd>${size}</dd></div></dl>
+        <div id="hero-actions" class="hero-actions"></div>
+      </div>` : ''}
+      ${reducedNote}
+    </div></section>`;
   const data = {
     slug, view: a.view, download: a.download, gateDownload: !!meta.gateDownload,
     needMail: !!meta.gateDownload && !a.mailOk, needCode: !!meta.downloadCode && !a.codeOk,
@@ -585,7 +615,7 @@ async function galleryPage(req, env, slug, url) {
     privacy: `${env.SITE_URL || ''}/datenschutz`,
   };
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  const body = `<main class="gal">${head}
+  const body = `<main class="gal">${a.view ? hero : head}
     <div id="app" class="app"></div>
     <script id="data" type="application/json">${json}</script>
     <script src="/assets/galerie.js" defer></script></main>`;
