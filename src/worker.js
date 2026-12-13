@@ -214,10 +214,6 @@ async function emailGate(req, env, slug) {
 // Nach 20 Fehlversuchen pro Stunde ist die Galerie für weitere Versuche gesperrt.
 const PIN_MAX_FAILS = 20;
 const PIN_WINDOW_MS = 60 * 60 * 1000;
-function newPin() {
-  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 10000;
-  return String(n).padStart(4, '0');
-}
 async function codeGate(req, env, slug) {
   const meta = await getMeta(env, slug);
   if (!meta) return json({ error: 'Galerie nicht gefunden' }, 404);
@@ -396,7 +392,6 @@ async function admin(req, env, p, url) {
     if (!validSlug(slug)) return json({ error: 'Ungültige Adresse (nur a-z, 0-9, Bindestrich)' }, 400);
     if (await getMeta(env, slug)) return json({ error: 'Diese Adresse gibt es schon' }, 409);
     const meta = cleanMeta({ slug, created: new Date().toISOString() }, b);
-    if (!('downloadCode' in b)) meta.downloadCode = newPin();
     await saveMeta(env, meta);
     return json(meta, 201);
   }

@@ -4,7 +4,7 @@ Eigene Galerie auf Cloudflare (Worker + R2). Kein Shop, nur Auslieferung.
 
 ## Was sie kann
 - Öffentliche Übersicht aller Spiele (wie bei Pixieset), neueste oben
-- Pro Galerie einstellbar: versteckt (nur per Link), Passwort, E-Mail vor dem Ansehen, E-Mail vor dem Download, Download-PIN (Ansehen frei, Herunterladen nur mit PIN; neue Galerien bekommen automatisch eine 4-stellige PIN, nach 20 Fehlversuchen ist eine Stunde Pause), Löschdatum
+- Pro Galerie einstellbar: versteckt (nur per Link), Passwort, E-Mail vor dem Ansehen, E-Mail vor dem Download, Download-PIN (Ansehen frei, Herunterladen nur mit PIN; standardmäßig aus, im Admin per „Neue PIN“ einschalten, nach 20 Fehlversuchen ist eine Stunde Pause), Löschdatum
 - Galerie-Seite mit großem Titelbild: Teamnamen, Datum, Anzahl Bilder, Größe, Download-Knopf
 - Favoriten mit Herz (im Browser gespeichert, ohne Anmeldung), eigene Ansicht und „Favoriten laden“
 - Laufende Bildnummern klein in der Ecke, z. B. für „Nr. 047 bitte fürs Mannschaftsfoto“
