@@ -1,6 +1,10 @@
 name = "galerie"
-main = "src/worker.js"
+main = "src/worker.ts"
 compatibility_date = "2026-11-01"
+
+# Baut vor jedem Deploy (auch bei Cloudflare nach einem Push) die Browser-Skripte aus src/client/
+[build]
+command = "npm run build"
 
 # Statische Dateien (Design, Schriften, Admin-Seite)
 [assets]
