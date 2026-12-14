@@ -1,4 +1,4 @@
-// Galerie-Ansicht: Raster, Großansicht, Auswahl, ZIP, „In Fotos speichern“
+// Galerie-Ansicht: Raster, Großansicht, Auswahl, Favoriten, ZIP, „In Fotos speichern“
 (() => {
   const D = JSON.parse(document.getElementById('data').textContent);
   const app = document.getElementById('app');
@@ -70,12 +70,12 @@
   function closeModal() { modal.hidden = true; delete modal.dataset.busy; }
   const cancelBtn = (label = 'Schließen') => el('button', { class: 'btn btn-ghost', type: 'button', 'data-cancel': true, text: label, on: { click: closeModal } });
 
-  // Download-Code abfragen
+  // Download-PIN abfragen
   function codeForm(onDone) {
-    const input = el('input', { type: 'text', id: 'code', name: 'code', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', required: true });
+    const input = el('input', { type: 'text', id: 'code', name: 'code', class: 'pin', inputmode: 'numeric', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', maxlength: '12', required: true });
     const err = el('p', { class: 'err', role: 'alert', hidden: true });
     const btn = el('button', { class: 'btn', type: 'submit', text: 'Weiter zum Download' });
-    const form = el('form', { novalidate: true }, el('label', { for: 'code', text: 'Download-Code' }), input, err, btn);
+    const form = el('form', { class: 'pin-form', novalidate: true }, el('label', { for: 'code', text: 'Download-PIN' }), input, err, btn);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       btn.disabled = true; err.hidden = true;
@@ -99,7 +99,7 @@
         emailForm('download', () => { D.needMail = false; if (!D.needCode) D.download = true; closeModal(); needDownload(then); }, true), cancelBtn('Abbrechen'));
     }
     if (D.needCode) {
-      return openModal('Download-Code', el('p', { text: 'Ansehen ist frei. Zum Herunterladen brauchst du den Code von deinem Team.' }),
+      return openModal('Download-PIN', el('p', { text: 'Ansehen ist frei. Zum Herunterladen brauchst du die PIN von deinem Team.' }),
         codeForm(() => { D.needCode = false; D.download = true; closeModal(); then(); }), cancelBtn('Abbrechen'));
     }
     D.download = true; then();
@@ -187,6 +187,13 @@
     });
   }
 
+  // ---------- Favoriten (nur in diesem Browser gespeichert) ----------
+  const favKey = `fav:${D.slug}`;
+  const favs = new Set((() => { try { return JSON.parse(localStorage.getItem(favKey) || '[]'); } catch { return []; } })()
+    .filter((n) => imgs.some((i) => i.n === n)));
+  const saveFavs = () => { try { localStorage.setItem(favKey, JSON.stringify([...favs])); } catch { /* privates Fenster */ } };
+  const num = (i) => String(i + 1).padStart(3, '0');
+
   // ---------- Leiste ----------
   const total = imgs.reduce((s, i) => s + i.s, 0);
   const selected = new Set();
@@ -194,46 +201,82 @@
   const bar = el('div', { class: 'bar' });
   const grid = el('div', { class: 'grid' });
   let selecting = false;
+  let onlyFavs = false;
+  const narrow = matchMedia('(max-width: 600px)');
+  const shown = () => (onlyFavs ? imgs.filter((i) => favs.has(i.n)) : imgs);
+
+  function tabs() {
+    const tab = (label, n, on) => el('button', { class: 'tab', type: 'button', 'aria-pressed': String(onlyFavs === on), on: { click: () => { onlyFavs = on; applyFilter(); renderBar(); } } },
+      label, el('span', { class: 'tab-n', text: String(n) }));
+    return el('div', { class: 'tabs', role: 'group', 'aria-label': 'Ansicht' }, tab('Alle', imgs.length, false), tab('Favoriten', favs.size, true));
+  }
 
   function renderBar() {
     bar.classList.toggle('selecting', selecting);
     grid.classList.toggle('selecting', selecting);
     if (!selecting) {
-      count.textContent = `${imgs.length} Bilder, ${mb(total)}`;
-      bar.replaceChildren(count,
-        el('button', { class: 'btn btn-ghost', type: 'button', text: 'Auswählen', on: { click: () => { selecting = true; renderBar(); } } }),
-        el('button', { class: 'btn', type: 'button', text: 'Alle herunterladen', on: { click: () => zipDialog(imgs, true) } }));
+      const list = shown();
+      count.textContent = onlyFavs ? (favs.size ? '' : 'Tipp auf das Herz, um Bilder zu merken') : '';
+      bar.replaceChildren(...[tabs(), count,
+        el('button', { class: 'btn btn-ghost', type: 'button', text: 'Auswählen', disabled: !list.length, on: { click: () => { selecting = true; renderBar(); } } }),
+        onlyFavs
+          ? el('button', { class: 'btn', type: 'button', disabled: !list.length, text: 'Favoriten laden', on: { click: () => (canShareFiles ? shareFlow(list) : zipDialog(list, false)) } })
+          : el('button', { class: 'btn bar-dl', type: 'button', text: narrow.matches ? 'Laden' : 'Alle herunterladen', 'aria-label': 'Alle herunterladen', on: { click: () => zipDialog(imgs, true) } })]);
       return;
     }
     const list = imgs.filter((i) => selected.has(i.n));
     count.textContent = list.length ? `${list.length} ausgewählt` : 'Tipp auf Bilder';
-    const allSel = selected.size === imgs.length;
+    const vis = shown();
+    const allSel = vis.length && vis.every((i) => selected.has(i.n));
     bar.replaceChildren(...[count,
-      el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: allSel ? 'Keine' : 'Alle', on: { click: () => { allSel ? selected.clear() : imgs.forEach((i) => selected.add(i.n)); syncTiles(); renderBar(); } } }),
+      el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: allSel ? 'Keine' : 'Alle', on: { click: () => { allSel ? selected.clear() : vis.forEach((i) => selected.add(i.n)); syncTiles(); renderBar(); } } }),
+      el('button', { class: 'btn btn-ghost btn-small', type: 'button', disabled: !list.length, text: 'Zu Favoriten', on: { click: () => { list.forEach((i) => favs.add(i.n)); saveFavs(); syncTiles(); renderBar(); } } }),
       canShareFiles && el('button', { class: 'btn btn-small', type: 'button', disabled: !list.length, text: 'In Fotos speichern', on: { click: () => shareFlow(list) } }),
       el('button', { class: canShareFiles ? 'btn btn-ghost btn-small' : 'btn btn-small', type: 'button', disabled: !list.length, text: 'Als ZIP', on: { click: () => zipDialog(list, false) } }),
       el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Fertig', on: { click: () => { selecting = false; selected.clear(); syncTiles(); renderBar(); } } })].filter(Boolean));
   }
 
+  // Herz-Symbol (Umriss bzw. gefüllt per CSS)
+  const heart = () => {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', 'M12 20.5s-7.5-4.6-9.4-9.1C1.3 8.2 3.2 4.5 6.9 4.5c2 0 3.6 1.1 5.1 3 1.5-1.9 3.1-3 5.1-3 3.7 0 5.6 3.7 4.3 6.9-1.9 4.5-9.4 9.1-9.4 9.1z');
+    svg.append(p);
+    return svg;
+  };
+  function toggleFav(n) { favs.has(n) ? favs.delete(n) : favs.add(n); saveFavs(); syncTiles(); if (onlyFavs) applyFilter(); renderBar(); }
+
   // ---------- Raster ----------
   const tiles = imgs.map((im, i) => {
-    const t = el('button', { class: 'tile', type: 'button', 'aria-label': `Bild ${i + 1} von ${imgs.length}`, 'aria-pressed': 'false' },
+    const open = el('button', { class: 'tile-open', type: 'button', 'aria-label': `Bild ${num(i)} öffnen`, 'aria-pressed': 'false' },
       el('img', { src: src('t', im.n), alt: '', loading: i < 12 ? 'eager' : 'lazy', decoding: 'async', width: im.w || null, height: im.h || null }),
       el('span', { class: 'check', 'aria-hidden': 'true' }));
+    const fav = el('button', { class: 'fav', type: 'button', 'aria-label': `Bild ${num(i)} als Favorit merken`, 'aria-pressed': 'false', on: { click: () => toggleFav(im.n) } }, heart());
+    const t = el('div', { class: 'tile' }, open, el('span', { class: 'num', 'aria-hidden': 'true', text: num(i) }), fav);
     t.style.setProperty('--r', im.w && im.h ? (im.w / im.h).toFixed(3) : '1.5');
-    t.addEventListener('click', () => {
+    open.addEventListener('click', () => {
       if (selecting) { selected.has(im.n) ? selected.delete(im.n) : selected.add(im.n); syncTiles(); renderBar(); }
       else openLb(i);
     });
     return t;
   });
-  function syncTiles() { tiles.forEach((t, i) => t.setAttribute('aria-pressed', String(selected.has(imgs[i].n)))); }
+  function syncTiles() {
+    tiles.forEach((t, i) => {
+      t.firstChild.setAttribute('aria-pressed', String(selected.has(imgs[i].n)));
+      t.lastChild.setAttribute('aria-pressed', String(favs.has(imgs[i].n)));
+    });
+    if (!lb.hidden) showLb();
+  }
+  function applyFilter() { tiles.forEach((t, i) => { t.hidden = onlyFavs && !favs.has(imgs[i].n); }); }
   grid.append(...tiles);
 
   // ---------- Großansicht ----------
   const lbImg = el('img', { alt: '' });
   const lbCount = el('span');
   const lbSel = el('button', { class: 'btn btn-ghost', type: 'button' });
+  const lbFav = el('button', { class: 'btn btn-ghost lb-fav', type: 'button', 'aria-pressed': 'false', on: { click: () => toggleFav(imgs[cur].n) } }, heart(), el('span', { text: 'Favorit' }));
   const lb = el('div', { class: 'lb', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Großansicht' },
     el('div', { class: 'lb-top' }, lbCount, el('button', { class: 'icon-btn', type: 'button', text: 'Schließen ✕', on: { click: closeLb } })),
     el('div', { class: 'lb-stage' }, lbImg,
@@ -241,7 +284,7 @@
       el('button', { class: 'lb-nav lb-next', type: 'button', 'aria-label': 'Nächstes Bild', text: '›', on: { click: () => step(1) } })),
     el('div', { class: 'lb-bottom' },
       el('button', { class: 'btn', type: 'button', text: canShareFiles ? 'In Fotos speichern' : 'Herunterladen', on: { click: () => downloadOne(imgs[cur]) } }),
-      lbSel));
+      lbFav, lbSel));
   document.body.append(lb);
   let cur = 0, lastFocus = null;
   lbSel.addEventListener('click', () => {
@@ -253,13 +296,18 @@
   function showLb() {
     const im = imgs[cur];
     lbImg.src = src('m', im.n);
-    lbCount.textContent = `${cur + 1} / ${imgs.length}`;
+    lbCount.textContent = `Nr. ${num(cur)}  ·  ${cur + 1} von ${imgs.length}`;
+    lbFav.setAttribute('aria-pressed', String(favs.has(im.n)));
     lbSel.textContent = selected.has(im.n) ? 'Ausgewählt ✓' : 'Auswählen';
     for (const d of [1, -1]) { const p = imgs[cur + d]; if (p) new Image().src = src('m', p.n); }
   }
   function openLb(i) { cur = i; lastFocus = document.activeElement; lb.hidden = false; document.body.style.overflow = 'hidden'; showLb(); }
   function closeLb() { lb.hidden = true; document.body.style.overflow = ''; lastFocus?.focus(); }
-  function step(d) { const n = cur + d; if (n >= 0 && n < imgs.length) { cur = n; showLb(); } }
+  function step(d) {
+    let n = cur + d;
+    while (onlyFavs && n >= 0 && n < imgs.length && !favs.has(imgs[n].n)) n += d;
+    if (n >= 0 && n < imgs.length) { cur = n; showLb(); }
+  }
   document.addEventListener('keydown', (e) => {
     if (!modal.hidden && e.key === 'Escape' && !modal.dataset.busy) return closeModal();
     if (lb.hidden || !modal.hidden) return;
@@ -277,6 +325,15 @@
     tx = null;
   });
 
+  const heroActions = document.getElementById('hero-actions');
+  if (heroActions) {
+    heroActions.append(el('button', { class: 'btn btn-big', type: 'button', text: 'Alle herunterladen', on: { click: () => zipDialog(imgs, true) } }));
+    // Solange der große Knopf im Titelbild zu sehen ist, braucht die Leiste ihren eigenen nicht
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => bar.classList.toggle('hero-visible', e.isIntersecting)).observe(heroActions);
+    }
+  }
   renderBar();
+  syncTiles();
   app.append(bar, grid);
 })();

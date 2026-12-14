@@ -1,16 +1,25 @@
-# Galerie alexsportsphotos – Stand 04.12.2026
+# Galerie alexsportsphotos – Stand 13.12.2026
 
 Eigene Galerie auf Cloudflare (Worker + R2). Kein Shop, nur Auslieferung.
 
 ## Was sie kann
 - Öffentliche Übersicht aller Spiele (wie bei Pixieset), neueste oben
-- Pro Galerie einstellbar: versteckt (nur per Link), Passwort, E-Mail vor dem Ansehen, E-Mail vor dem Download, Download-Code (Ansehen frei, Herunterladen nur mit Code), Löschdatum
+- Pro Galerie einstellbar: versteckt (nur per Link), Passwort, E-Mail vor dem Ansehen, E-Mail vor dem Download, Download-PIN (Ansehen frei, Herunterladen nur mit PIN; standardmäßig aus, im Admin per „Neue PIN“ einschalten, nach 20 Fehlversuchen ist eine Stunde Pause), Löschdatum
+- Galerie-Seite mit großem Titelbild: Teamnamen, Datum, Anzahl Bilder, Größe, Download-Knopf
+- Favoriten mit Herz (im Browser gespeichert, ohne Anmeldung), eigene Ansicht und „Favoriten laden“
+- Laufende Bildnummern klein in der Ecke, z. B. für „Nr. 047 bitte fürs Mannschaftsfoto“
+- Admin: „Link + PIN kopieren/teilen“ als fertige Nachricht fürs Team
 - Externer Link statt eigener Galerie (z. B. Pictrs für Spiele ohne Buchung)
 - Download: Einzelbild, Auswahl, alle als ZIP in einem Stück (Teile erst ab 900 Bildern oder 3,5 GB)
 - iPhone/Android: „In Fotos speichern“ legt bis zu 10 Bilder pro Runde direkt in die Fotos-App
 - Verwaltung unter /admin: Galerien anlegen, Einstellungen, Bilder hochladen (auch am iPad in Safari), Titelbild, E-Mail-Liste als CSV
 - PC-Skript tools/galerie_upload.py, lädt neue Lightroom-Exporte alle 20 s hoch (während des Spiels)
 - Galerien sind für Google gesperrt (noindex), weil Jugendliche drauf sind. Die Übersicht ist auffindbar.
+
+## Änderungen online bringen (über GitHub, auch vom iPad)
+Der Code liegt auf GitHub (alexandrupetrugrosu/Galerie). Änderungen kommen als Pull Request, nach dem Mergen in `main` baut Cloudflare die Galerie automatisch neu.
+
+Einmalig verbinden: Cloudflare-Dashboard → Workers & Pages → `galerie` → Einstellungen → Build → Git-Repository verbinden → `alexandrupetrugrosu/Galerie`, Branch `main`. Build-Befehl leer lassen, Deploy-Befehl `npx wrangler deploy`. Die Geheimnisse (ADMIN_TOKEN, COOKIE_SECRET) bleiben in Cloudflare gespeichert und kommen nie ins Repo.
 
 ## Einrichten (einmalig, am PC, ca. 30 Min.)
 1. Node.js LTS installieren (nodejs.org).
