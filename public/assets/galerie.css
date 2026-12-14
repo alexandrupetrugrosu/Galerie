@@ -62,21 +62,26 @@ h1 { font-family: var(--display); font-weight: 800; line-height: .95; margin: 0;
 
 .g-date { margin: 0 0 10px; font-size: 1.1rem; font-weight: 500; opacity: .85; }
 
-/* Titelbild der Galerie: Bild über die ganze Breite, Teamnamen groß darüber */
-.hero { position: relative; display: flex; align-items: flex-end; min-height: min(78vh, 720px); background: var(--court); color: var(--paper); overflow: hidden; isolation: isolate; }
-.hero-plain { min-height: 0; }
-.hero-img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-.hero:not(.hero-plain)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(13, 23, 43, .15) 0%, rgba(13, 23, 43, .35) 45%, rgba(13, 23, 43, .92) 100%); }
-.hero-in { width: 100%; padding: 120px var(--side) 34px; }
-.hero-plain .hero-in { padding-top: 40px; }
-.hero h1 { font-size: clamp(3.2rem, 11vw, 8.5rem); line-height: .88; max-width: 14ch; text-wrap: balance; text-shadow: 0 2px 24px rgba(0, 0, 0, .35); }
-.hero .g-note { font-size: 1.15rem; }
-.hero-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 32px; margin-top: 26px; padding-top: 20px; border-top: 1px solid rgba(240, 238, 233, .25); }
+/* Titelbild der Galerie: Desktop Text links, ganzes Bild rechts. Handy Bild oben, Text darunter.
+   Das Bild wird auf dem Desktop nicht beschnitten, egal ob Hoch- oder Querformat. */
+.hero { background: var(--court); color: var(--paper); }
+.hero-img { display: block; width: 100%; max-height: 62vh; object-fit: cover; }
+.hero-in { padding: 26px var(--side) 30px; }
+.hero h1 { font-size: clamp(2.8rem, 12vw, 4.4rem); line-height: .9; text-wrap: balance; }
+.hero .g-note { font-size: 1.1rem; }
+.hero-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 32px; margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(240, 238, 233, .25); }
 .hero-stats { display: flex; gap: 36px; margin: 0; }
 .hero-stats div { display: flex; flex-direction: column-reverse; }
 .hero-stats dt { font-size: 1rem; opacity: .8; }
-.hero-stats dd { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(2.2rem, 5vw, 3.2rem); line-height: 1; }
-@media (max-width: 600px) { .hero { min-height: 70vh; } .hero-in { padding-top: 90px; } .hero-actions, .hero-actions .btn { width: 100%; } }
+.hero-stats dd { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(2rem, 5vw, 3rem); line-height: 1; }
+.hero-actions, .hero-actions .btn { width: 100%; }
+@media (min-width: 900px) {
+  .hero:not(.hero-plain) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(24px, 4vw, 64px); padding: 36px var(--side); }
+  .hero:not(.hero-plain) .hero-img { grid-column: 2; grid-row: 1; width: auto; height: auto; max-width: 52vw; max-height: min(72vh, 680px); object-fit: contain; border: 5px solid var(--paper); box-sizing: border-box; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
+  .hero:not(.hero-plain) .hero-in { grid-column: 1; grid-row: 1; padding: 0; }
+  .hero h1 { font-size: clamp(3.4rem, 6.2vw, 6.6rem); }
+  .hero-actions, .hero-actions .btn { width: auto; }
+}
 .g-note { max-width: 60ch; margin: 10px 0 0; }
 
 /* Leiste */
