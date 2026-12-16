@@ -645,15 +645,14 @@ async function galleryPage(req: Request, env: Env, slug: string, url: URL): Prom
     ? `<img class="hero-img" src="/i/${esc(slug)}/m/${esc(meta.cover)}" alt="" fetchpriority="high" decoding="async"${coverStyle(meta.coverPos)}>` : '';
   const hero = `<section class="hero${coverImg ? '' : ' hero-plain'}">${coverImg}
     <div class="hero-in">
-      <p class="g-date">${facts}</p>
       <h1>${esc(meta.title)}</h1>
+      <p class="hero-facts">${facts}</p>
       ${meta.note ? `<p class="g-note">${esc(meta.note)}</p>` : ''}
-      ${images.length ? `<div class="hero-row">
-        <dl class="hero-stats"><div><dt>Bilder</dt><dd>${images.length}</dd></div><div><dt>Größe</dt><dd>${size}</dd></div></dl>
-        <div id="hero-actions" class="hero-actions"></div>
+      ${images.length ? `<div id="hero-actions" class="hero-actions">
+        <a class="btn btn-ghost btn-big" href="#app">Galerie ansehen</a>
       </div>` : ''}
-      ${reducedNote}
-    </div></section>`;
+    </div></section>
+    ${images.length ? `<p class="g-stats">${images.length} Bilder, ${size}</p>` : ''}${reducedNote}`;
   const data: PageData = {
     slug, view: a.view, download: a.download, gateDownload: !!meta.gateDownload,
     needMail: !!meta.gateDownload && !a.mailOk, needCode: !!meta.downloadCode && !a.codeOk,

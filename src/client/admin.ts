@@ -1,6 +1,7 @@
 // Galerie-Verwaltung: Galerien anlegen, einstellen, Bilder hochladen, E-Mails ansehen
 import type { ImageInfo } from '../shared';
 import { byId, el, errText } from './dom';
+import { takenFromJpeg } from './exif';
 
 /** Galerie, wie die Admin-API sie liefert */
 interface Gallery {
@@ -309,13 +310,14 @@ async function uploadOne(slug: string, file: File): Promise<void> {
   const name = cleanName(file.name);
   const buf = await file.arrayBuffer();
   const crc = crc32(new Uint8Array(buf)).toString(16).padStart(8, '0');
+  const taken = takenFromJpeg(buf); // Aufnahmezeit, damit die Reihenfolge stimmt
   const bmp = await createImageBitmap(file);
   const { width: w, height: h } = bmp;
   const t = await resize(bmp, 800, 0.8);
   const m = await resize(bmp, 2048, 0.86);
   bmp.close();
   const base = `${gPath(slug)}/img`;
-  await api(`${base}/o/${encodeURIComponent(name)}`, { method: 'PUT', body: buf, headers: { 'content-type': 'image/jpeg', 'x-crc32': crc, 'x-width': String(w), 'x-height': String(h) } });
+  await api(`${base}/o/${encodeURIComponent(name)}`, { method: 'PUT', body: buf, headers: { 'content-type': 'image/jpeg', 'x-crc32': crc, 'x-width': String(w), 'x-height': String(h), 'x-taken': taken } });
   await api(`${base}/m/${encodeURIComponent(name)}`, { method: 'PUT', body: m, headers: { 'content-type': 'image/jpeg' } });
   await api(`${base}/t/${encodeURIComponent(name)}`, { method: 'PUT', body: t, headers: { 'content-type': 'image/jpeg' } });
 }
