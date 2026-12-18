@@ -1,4 +1,4 @@
-name = "galerie"
+name = "galeriee"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
 
@@ -17,8 +17,8 @@ bucket_name = "alexsportsphotos-galerie"
 crons = ["15 4 * * *"]
 
 [vars]
-# Bis zum Domain-Umzug zeigt alles auf die neue Website (workers.dev). Danach wieder: https://www.alexsportsphotos.de
-SITE_URL = "https://alexsportsphotoswebsite.grosu-alexandru-2017.workers.dev"
+# Website-Adresse (für Links zurück zur Website)
+SITE_URL = "https://www.alexsportsphotos.de"
 GALLERY_URL = "https://galerie.alexsportsphotos.de"
 
 # Geheimnisse NICHT hier eintragen, sondern mit:
