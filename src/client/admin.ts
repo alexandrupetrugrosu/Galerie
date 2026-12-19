@@ -78,7 +78,6 @@ async function route(): Promise<void> {
   try {
     if (h.startsWith('/g/')) await editPage(decodeURIComponent(h.slice(3)));
     else if (h === '/neu') newPage();
-    else if (h === '/emails') await leadsPage();
     else await listPage();
   } catch (x) { if (errText(x) !== '401') view.replaceChildren(el('p', { class: 'err', text: errText(x) })); }
 }
@@ -90,8 +89,7 @@ async function listPage(): Promise<void> {
   view.replaceChildren(
     el('div', { class: 'adm-row' }, el('h1', { text: 'Galerien' })),
     el('div', { class: 'adm-row' },
-      el('a', { class: 'btn', href: '#/neu', text: 'Neue Galerie' }),
-      el('a', { class: 'btn btn-ghost', href: '#/emails', text: 'E-Mail-Adressen' })),
+      el('a', { class: 'btn', href: '#/neu', text: 'Neue Galerie' })),
     gs.length ? el('ul', { class: 'list' }, ...gs.map((g) => el('li', {}, el('a', { href: `#/g/${encodeURIComponent(g.slug)}` },
       el('span', { class: 'd', text: fmt(g.date) }), el('span', { class: 't', text: g.title || g.slug }),
       el('span', { class: 'tags' },
@@ -293,7 +291,7 @@ async function editPage(slug: string): Promise<void> {
     location.hash = '#/';
   } } });
 
-  view.replaceChildren(el('a', { class: 'back', href: '#/', text: '‹ Alle Galerien' }), head, settings, coverCard,
+  view.replaceChildren(el('a', { class: 'back', href: '#/', text: '‹ Alle Galerien' }), head, settings, leadsCard(slug), coverCard,
     el('div', { class: 'adm-card' }, el('h2', { text: 'Bilder' }), counter, drop, status), thumbs,
     el('div', { class: 'adm-card' }, el('h2', { text: 'Gefahrenzone' }), del));
 }
@@ -342,15 +340,25 @@ function crc32(u8: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-// ---------- E-Mails ----------
-async function leadsPage(): Promise<void> {
-  const ls = await api<Lead[]>('leads');
-  const csv = ['Datum;Galerie;Art;E-Mail', ...ls.map((l) => [l.when, l.gallery, l.kind, l.email].join(';'))].join('\n');
-  const dl = el('a', { class: 'btn btn-ghost', download: 'galerie-emails.csv', href: URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })), text: 'Als CSV (Excel)' });
-  view.replaceChildren(el('a', { class: 'back', href: '#/', text: '‹ Alle Galerien' }), el('h1', { text: 'E-Mail-Adressen' }), el('div', { class: 'adm-row' }, dl),
-    ls.length ? el('table', {}, el('thead', {}, el('tr', {}, ...['Datum', 'Galerie', 'Art', 'E-Mail'].map((t) => el('th', { text: t })))),
-      el('tbody', {}, ...ls.map((l) => el('tr', {}, el('td', { text: new Date(l.when).toLocaleString('de-DE') }), el('td', { text: l.gallery }), el('td', { text: l.kind }), el('td', { text: l.email })))))
-      : el('p', { text: 'Noch keine Einträge.' }));
+// ---------- E-Mails (pro Galerie) ----------
+function leadsCard(slug: string): HTMLElement {
+  const card = el('div', { class: 'adm-card' }, el('h2', { text: 'E-Mail-Adressen' }), el('p', { class: 'hint', text: 'Lädt …' }));
+  void (async () => {
+    try {
+      const ls = await api<Lead[]>(`leads?g=${encodeURIComponent(slug)}`);
+      if (!ls.length) { card.replaceChildren(el('h2', { text: 'E-Mail-Adressen' }), el('p', { class: 'hint', text: 'Noch niemand hat bei dieser Galerie eine E-Mail eingegeben.' })); return; }
+      const unique = [...new Set(ls.map((l) => l.email))];
+      const copy = el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: `Alle ${unique.length} kopieren`, on: { click: async () => {
+        try { await navigator.clipboard.writeText(unique.join(', ')); copy.textContent = 'Kopiert ✓'; } catch { prompt('E-Mail-Adressen:', unique.join(', ')); }
+      } } });
+      const csv = ['Datum;Art;E-Mail', ...ls.map((l) => [l.when, l.kind, l.email].join(';'))].join('\n');
+      const dl = el('a', { class: 'btn btn-ghost btn-small', download: `emails-${slug}.csv`, href: URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })), text: 'Als CSV (Excel)' });
+      card.replaceChildren(el('h2', { text: `E-Mail-Adressen (${unique.length})` }), el('div', { class: 'adm-row' }, copy, dl),
+        el('table', {}, el('thead', {}, el('tr', {}, ...['Datum', 'Art', 'E-Mail'].map((t) => el('th', { text: t })))),
+          el('tbody', {}, ...ls.map((l) => el('tr', {}, el('td', { text: new Date(l.when).toLocaleString('de-DE') }), el('td', { text: l.kind }), el('td', { text: l.email }))))));
+    } catch (e) { if (errText(e) !== '401') card.append(el('p', { class: 'err', text: errText(e) })); }
+  })();
+  return card;
 }
 
 void route();

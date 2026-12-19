@@ -444,10 +444,14 @@ async function admin(req: Request, env: Env, p: string[]): Promise<Response> {
     return json(meta, 201);
   }
   if (p[0] === 'leads' && m === 'GET') {
+    // ?g=<slug>: nur die E-Mails dieser Galerie
+    const g = new URL(req.url).searchParams.get('g') || '';
+    if (g && !validSlug(g)) return json({ error: 'Ungültige Galerie' }, 400);
+    const prefix = g ? `leads/${g}/` : 'leads/';
     const out: Record<string, string>[] = [];
     let cursor: string | undefined;
     do {
-      const r = await env.BUCKET.list({ prefix: 'leads/', cursor, include: ['customMetadata'] });
+      const r = await env.BUCKET.list({ prefix, cursor, include: ['customMetadata'] });
       for (const o of r.objects) out.push(o.customMetadata || {});
       cursor = r.truncated ? r.cursor : undefined;
     } while (cursor);
