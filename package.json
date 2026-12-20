@@ -1,15 +1,18 @@
 {
   "name": "galerie",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "Galerie für Alexsportsphotos (Cloudflare Worker + R2)",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "esbuild src/client/galerie.ts src/client/admin.ts --bundle --minify --format=iife --target=es2020 --outdir=public/assets",
+    "check": "tsc -p tsconfig.json && tsc -p src/client/tsconfig.json",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "devDependencies": {
-    "wrangler": "^4.170.0"
+    "@cloudflare/workers-types": "^5.20261211.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.173.1"
   }
 }

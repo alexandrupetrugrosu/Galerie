@@ -1,4 +1,4 @@
-# Galerie alexsportsphotos – Stand 13.12.2026
+# Galerie alexsportsphotos – Stand 14.12.2026
 
 Eigene Galerie auf Cloudflare (Worker + R2). Kein Shop, nur Auslieferung.
 
@@ -20,6 +20,17 @@ Eigene Galerie auf Cloudflare (Worker + R2). Kein Shop, nur Auslieferung.
 Der Code liegt auf GitHub (alexandrupetrugrosu/Galerie). Änderungen kommen als Pull Request, nach dem Mergen in `main` baut Cloudflare die Galerie automatisch neu.
 
 Einmalig verbinden: Cloudflare-Dashboard → Workers & Pages → `galerie` → Einstellungen → Build → Git-Repository verbinden → `alexandrupetrugrosu/Galerie`, Branch `main`. Build-Befehl leer lassen, Deploy-Befehl `npx wrangler deploy`. Die Geheimnisse (ADMIN_TOKEN, COOKIE_SECRET) bleiben in Cloudflare gespeichert und kommen nie ins Repo.
+
+Branches: Nur `main` bleibt dauerhaft. Jede Änderung kommt auf einen eigenen Branch mit Pull Request, nach dem Mergen löscht GitHub den Branch automatisch.
+
+## Aufbau des Codes (TypeScript)
+- `src/worker.ts`: der Server (Seiten, Bilder, ZIP, PIN, Admin-API)
+- `src/client/galerie.ts`: Galerie im Browser (Raster, Großansicht, Favoriten, Download)
+- `src/client/admin.ts`: Verwaltung unter /admin
+- `src/shared.ts`: Typen und Hilfen, die beide Seiten nutzen
+- `public/`: Design, Schriften, Admin-Seite. `public/assets/galerie.js` und `admin.js` werden beim Deploy aus `src/client/` gebaut (`npm run build`) und liegen nicht im Repo.
+
+Am PC: `npm run check` prüft die Typen, `npm run dev` startet die Galerie lokal (baut die Browser-Skripte automatisch).
 
 ## Einrichten (einmalig, am PC, ca. 30 Min.)
 1. Node.js LTS installieren (nodejs.org).

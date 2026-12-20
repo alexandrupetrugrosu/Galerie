@@ -1,0 +1,16 @@
+{
+  // Browser-Skripte (Galerie-Ansicht und Admin). esbuild baut daraus public/assets/*.js
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": [],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true
+  },
+  "include": ["./*.ts", "../shared.ts"]
+}
