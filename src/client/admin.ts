@@ -219,11 +219,10 @@ async function editPage(slug: string): Promise<void> {
     if (cvImg.getAttribute('src') !== big) { cvImg.src = big; cvPrev.src = imgSrc('t', coverName); cvHero.src = big; cvPhone.src = big; }
     const [x, y] = coverPos.split(' ');
     cvDot.style.left = `${x}%`; cvDot.style.top = `${y}%`;
-    cvPrev.style.objectPosition = `${x}% ${y}%`;
-    centerFocus(cvHero, Number(x), Number(y)); centerFocus(cvPhone, Number(x), Number(y));
+    centerFocus(cvPrev, Number(x), Number(y)); centerFocus(cvHero, Number(x), Number(y)); centerFocus(cvPhone, Number(x), Number(y));
   }
-  const redrawHeroes = (): void => { const [x, y] = coverPos.split(' '); centerFocus(cvHero, Number(x), Number(y)); centerFocus(cvPhone, Number(x), Number(y)); };
-  cvHero.addEventListener('load', redrawHeroes); cvPhone.addEventListener('load', redrawHeroes);
+  const redrawHeroes = (): void => { const [x, y] = coverPos.split(' '); centerFocus(cvPrev, Number(x), Number(y)); centerFocus(cvHero, Number(x), Number(y)); centerFocus(cvPhone, Number(x), Number(y)); };
+  cvPrev.addEventListener('load', redrawHeroes); cvHero.addEventListener('load', redrawHeroes); cvPhone.addEventListener('load', redrawHeroes);
   window.addEventListener('resize', redrawHeroes);
   cvPick.addEventListener('click', async (e) => {
     const r = cvImg.getBoundingClientRect();

@@ -524,9 +524,10 @@ function cleanMeta(meta: Meta, b: Record<string, unknown>): Meta {
   return out;
 }
 
+/** Bildmitte als data-Attribut (Inline-Styles blockiert die CSP); fokus.js bzw. galerie.js setzen daraus object-position. */
 function coverStyle(pos: string | undefined): string {
   const m = /^(\d{1,3}) (\d{1,3})$/.exec(pos || '');
-  return m ? ` style="object-position:${Math.min(100, Number(m[1]))}% ${Math.min(100, Number(m[2]))}%"` : '';
+  return m ? ` data-pos="${Math.min(100, Number(m[1]))} ${Math.min(100, Number(m[2]))}"` : '';
 }
 
 function slugify(s: string): string {
@@ -614,6 +615,7 @@ async function overview(env: Env, url: URL): Promise<Response> {
   <section class="ov-head"><h1>Galerien</h1>
   <p>Spiele, die ich fotografiert habe. Gebuchte Teams bekommen ihren Link direkt von mir. Hier seht ihr, was ihr bekommt.</p></section>
   ${idx.length ? `<ul class="cards">${cards}</ul>` : '<p class="empty">Gerade ist keine Galerie öffentlich.</p>'}
+  <script src="/assets/fokus.js" defer></script>
 </main>`;
   return page({ title: 'Galerien | Alexsportsphotos', desc: 'Handball-Galerien von Alexsportsphotos', body, env, url });
 }

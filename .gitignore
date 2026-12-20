@@ -9,3 +9,4 @@ __pycache__/
 # Gebaut aus src/client/ (npm run build)
 public/assets/galerie.js
 public/assets/admin.js
+public/assets/fokus.js

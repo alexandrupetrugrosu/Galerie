@@ -343,7 +343,7 @@ function main(): void {
   });
 
   const heroImg = document.querySelector<HTMLImageElement>('.hero-img');
-  const hp = /(\d+)% (\d+)%/.exec(heroImg?.style.objectPosition || '');
+  const hp = /^(\d+) (\d+)$/.exec(heroImg?.dataset.pos || '');
   if (heroImg && hp) keepFocus(heroImg, Number(hp[1]), Number(hp[2]));
   const heroActions = document.getElementById('hero-actions');
   if (heroActions) {
