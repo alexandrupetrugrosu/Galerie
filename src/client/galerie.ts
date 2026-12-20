@@ -289,7 +289,12 @@ function main(): void {
   });
   function showLb(): void {
     const im = curImg();
-    lbImg.src = src('m', im.n);
+    // Erst das kleine Vorschaubild (aus der Übersicht schon geladen) zeigen, dann das große einblenden,
+    // sobald es da ist – so ist sofort etwas zu sehen, auch bei langsamer Leitung.
+    lbImg.src = src('t', im.n);
+    const big = new Image();
+    big.onload = () => { if (curImg().n === im.n) lbImg.src = big.src; };
+    big.src = src('m', im.n);
     lbCount.textContent = `Nr. ${num(cur)}  ·  ${cur + 1} von ${imgs.length}`;
     lbFav.setAttribute('aria-pressed', String(favs.has(im.n)));
     lbSel.textContent = selected.has(im.n) ? 'Ausgewählt ✓' : 'Auswählen';
