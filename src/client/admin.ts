@@ -1,6 +1,6 @@
 // Galerie-Verwaltung: Galerien anlegen, einstellen, Bilder hochladen, E-Mails ansehen
 import type { ImageInfo } from '../shared';
-import { byId, el, errText } from './dom';
+import { byId, el, errText, centerFocus } from './dom';
 import { takenFromJpeg } from './exif';
 
 /** Galerie, wie die Admin-API sie liefert */
@@ -203,20 +203,28 @@ async function editPage(slug: string): Promise<void> {
   const cvDot = el('span', { class: 'cv-dot' });
   const cvPick = el('div', { class: 'cv-pick' }, cvImg, cvDot);
   const cvPrev = el('img', { class: 'cv-prev', alt: '' });
+  const cvHero = el('img', { class: 'cv-hero', alt: '' });
+  const cvPhone = el('img', { class: 'cv-phone', alt: '' });
   const cvMsg = el('p', { class: 'hint' });
   const coverCard = el('div', { class: 'adm-card' },
     el('h2', { text: 'Titelbild' }),
     el('p', { class: 'hint', text: 'Bild unten mit „Als Titelbild“ wählen. Dann hier auf die Stelle tippen, die in der Übersicht sichtbar bleiben soll (z. B. das Gesicht).' }),
-    el('div', { class: 'cv-wrap' }, cvPick, el('div', {}, el('p', { class: 'hint', text: 'So sieht die Karte aus:' }), cvPrev)), cvMsg);
+    el('div', { class: 'cv-wrap' }, cvPick, el('div', {}, el('p', { class: 'hint', text: 'So sieht die Karte aus:' }), cvPrev)),
+    el('p', { class: 'hint', text: 'So sieht der Kopf der Galerie aus (am PC und am Handy):' }),
+    el('div', { class: 'cv-heroes' }, cvHero, cvPhone), cvMsg);
   function drawCover(): void {
     coverCard.hidden = !coverName;
     if (!coverName) return;
     const big = imgSrc('m', coverName);
-    if (cvImg.getAttribute('src') !== big) { cvImg.src = big; cvPrev.src = imgSrc('t', coverName); }
+    if (cvImg.getAttribute('src') !== big) { cvImg.src = big; cvPrev.src = imgSrc('t', coverName); cvHero.src = big; cvPhone.src = big; }
     const [x, y] = coverPos.split(' ');
     cvDot.style.left = `${x}%`; cvDot.style.top = `${y}%`;
     cvPrev.style.objectPosition = `${x}% ${y}%`;
+    centerFocus(cvHero, Number(x), Number(y)); centerFocus(cvPhone, Number(x), Number(y));
   }
+  const redrawHeroes = (): void => { const [x, y] = coverPos.split(' '); centerFocus(cvHero, Number(x), Number(y)); centerFocus(cvPhone, Number(x), Number(y)); };
+  cvHero.addEventListener('load', redrawHeroes); cvPhone.addEventListener('load', redrawHeroes);
+  window.addEventListener('resize', redrawHeroes);
   cvPick.addEventListener('click', async (e) => {
     const r = cvImg.getBoundingClientRect();
     const x = Math.round(Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)));

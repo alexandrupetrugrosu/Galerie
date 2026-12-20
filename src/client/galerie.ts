@@ -1,6 +1,6 @@
 // Galerie-Ansicht: Raster, Großansicht, Auswahl, Favoriten, ZIP, „In Fotos speichern“
 import { formatSize, zipParts, type PageData } from '../shared';
-import { byId, el, errText } from './dom';
+import { byId, el, errText, keepFocus } from './dom';
 
 type Img = PageData['images'][number];
 
@@ -269,12 +269,13 @@ function main(): void {
   let lastFocus: HTMLElement | null = null;
   const curImg = () => imgs[cur]!;
   const lbImg = el('img', { alt: '' });
+  const lbBig = el('img', { alt: '', class: 'lb-big' });
   const lbCount = el('span');
   const lbSel = el('button', { class: 'btn btn-ghost', type: 'button' });
   const lbFav = el('button', { class: 'btn btn-ghost lb-fav', type: 'button', 'aria-pressed': 'false', on: { click: () => toggleFav(curImg().n) } }, heart(), el('span', { text: 'Favorit' }));
   const lb = el('div', { class: 'lb', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Großansicht' },
     el('div', { class: 'lb-top' }, lbCount, el('button', { class: 'icon-btn', type: 'button', text: 'Schließen ✕', on: { click: closeLb } })),
-    el('div', { class: 'lb-stage' }, lbImg,
+    el('div', { class: 'lb-stage' }, lbImg, lbBig,
       el('button', { class: 'lb-nav lb-prev', type: 'button', 'aria-label': 'Vorheriges Bild', text: '‹', on: { click: () => step(-1) } }),
       el('button', { class: 'lb-nav lb-next', type: 'button', 'aria-label': 'Nächstes Bild', text: '›', on: { click: () => step(1) } })),
     el('div', { class: 'lb-bottom' },
@@ -289,12 +290,19 @@ function main(): void {
   });
   function showLb(): void {
     const im = curImg();
-    // Erst das kleine Vorschaubild (aus der Übersicht schon geladen) zeigen, dann das große einblenden,
-    // sobald es da ist – so ist sofort etwas zu sehen, auch bei langsamer Leitung.
+    // Erst das kleine Vorschaubild (aus der Übersicht schon geladen), das große Bild wird im Hintergrund
+    // fertig geladen und entschlüsselt und dann auf einmal eingeblendet – nicht Stück für Stück von oben.
+    lbBig.classList.remove('in');
+    lbBig.removeAttribute('src');
     lbImg.src = src('t', im.n);
     const big = new Image();
-    big.onload = () => { if (curImg().n === im.n) lbImg.src = big.src; };
     big.src = src('m', im.n);
+    const show = (): void => {
+      if (curImg().n !== im.n) return;
+      lbBig.src = big.src;
+      requestAnimationFrame(() => lbBig.classList.add('in'));
+    };
+    big.decode().then(show, show);
     lbCount.textContent = `Nr. ${num(cur)}  ·  ${cur + 1} von ${imgs.length}`;
     lbFav.setAttribute('aria-pressed', String(favs.has(im.n)));
     lbSel.textContent = selected.has(im.n) ? 'Ausgewählt ✓' : 'Auswählen';
@@ -330,6 +338,9 @@ function main(): void {
     tx = null;
   });
 
+  const heroImg = document.querySelector<HTMLImageElement>('.hero-img');
+  const hp = /(\d+)% (\d+)%/.exec(heroImg?.style.objectPosition || '');
+  if (heroImg && hp) keepFocus(heroImg, Number(hp[1]), Number(hp[2]));
   const heroActions = document.getElementById('hero-actions');
   if (heroActions) {
     heroActions.append(el('button', { class: 'btn btn-big', type: 'button', text: 'Alle herunterladen', on: { click: () => zipDialog(imgs, true) } }));
