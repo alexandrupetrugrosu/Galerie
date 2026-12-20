@@ -109,8 +109,8 @@ function main(): void {
       const link = (p: Img[], i: number) => el('a', { class: 'btn', href: `/z/${encodeURIComponent(D.slug)}.zip?${q}teil=${i + 1}`, download: true },
         parts.length > 1 ? `Teil ${i + 1}: ${p.length} Bilder, ${sizeOf(p)}` : `ZIP laden (${sizeOf(p)})`);
       if (parts.length === 1) { location.href = link(parts[0]!, 0).href; return; }
-      openModal('Als ZIP laden',
-        el('p', { text: `Die Bilder kommen in ${parts.length} Teilen. Lade sie nacheinander.` }),
+      openModal('Download in mehreren Teilen',
+        el('p', { text: `Die Bilder sind für den Download in ${parts.length} ZIP-Dateien aufgeteilt (ein ZIP ist ein Ordner mit allen Bildern, den du am PC entpackst). Lade sie nacheinander.` }),
         el('ul', { class: 'parts' }, ...parts.map((p, i) => el('li', {}, link(p, i)))),
         el('div', { class: 'modal-actions' }, cancelBtn()));
     });
@@ -206,22 +206,22 @@ function main(): void {
       const list = shown();
       count.textContent = onlyFavs ? (favs.size ? '' : 'Tipp auf das Herz, um Bilder zu merken') : '';
       bar.replaceChildren(tabs(), count,
-        el('button', { class: 'btn btn-ghost', type: 'button', text: 'Auswählen', disabled: !list.length, on: { click: () => { selecting = true; renderBar(); } } }),
+        el('button', { class: 'btn btn-ghost', type: 'button', text: 'Bilder auswählen', disabled: !list.length, on: { click: () => { selecting = true; renderBar(); } } }),
         onlyFavs
-          ? el('button', { class: 'btn', type: 'button', disabled: !list.length, text: 'Favoriten laden', on: { click: () => (canShareFiles ? shareFlow(list) : zipDialog(list, false)) } })
-          : el('button', { class: 'btn bar-dl', type: 'button', text: narrow.matches ? 'Laden' : 'Alle herunterladen', 'aria-label': 'Alle herunterladen', on: { click: () => zipDialog(imgs, true) } }));
+          ? el('button', { class: 'btn', type: 'button', disabled: !list.length, text: 'Favoriten herunterladen', on: { click: () => (canShareFiles ? shareFlow(list) : zipDialog(list, false)) } })
+          : el('button', { class: 'btn bar-dl', type: 'button', text: narrow.matches ? 'Alle laden' : 'Alle herunterladen', 'aria-label': 'Alle herunterladen', on: { click: () => zipDialog(imgs, true) } }));
       return;
     }
     const list = imgs.filter((i) => selected.has(i.n));
-    count.textContent = list.length ? `${list.length} ausgewählt` : 'Tipp auf Bilder';
+    count.textContent = list.length ? `${list.length} ausgewählt` : 'Tippe Bilder an, um sie auszuwählen';
     const vis = shown();
     const allSel = vis.length > 0 && vis.every((i) => selected.has(i.n));
     const buttons: (HTMLElement | false)[] = [count,
-      el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: allSel ? 'Keine' : 'Alle', on: { click: () => { if (allSel) selected.clear(); else vis.forEach((i) => selected.add(i.n)); syncTiles(); renderBar(); } } }),
-      el('button', { class: 'btn btn-ghost btn-small', type: 'button', disabled: !list.length, text: 'Zu Favoriten', on: { click: () => { list.forEach((i) => favs.add(i.n)); saveFavs(); syncTiles(); renderBar(); } } }),
+      el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: allSel ? 'Alle abwählen' : 'Alle auswählen', on: { click: () => { if (allSel) selected.clear(); else vis.forEach((i) => selected.add(i.n)); syncTiles(); renderBar(); } } }),
+      el('button', { class: 'btn btn-ghost btn-small', type: 'button', disabled: !list.length, text: 'Als Favoriten merken', on: { click: () => { list.forEach((i) => favs.add(i.n)); saveFavs(); syncTiles(); renderBar(); } } }),
       canShareFiles && el('button', { class: 'btn btn-small', type: 'button', disabled: !list.length, text: `In ${saveTo} speichern`, on: { click: () => shareFlow(list) } }),
-      el('button', { class: canShareFiles ? 'btn btn-ghost btn-small' : 'btn btn-small', type: 'button', disabled: !list.length, text: 'Als ZIP', on: { click: () => zipDialog(list, false) } }),
-      el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Fertig', on: { click: () => { selecting = false; selected.clear(); syncTiles(); renderBar(); } } })];
+      el('button', { class: canShareFiles ? 'btn btn-ghost btn-small' : 'btn btn-small', type: 'button', disabled: !list.length, text: canShareFiles ? 'Als ZIP-Datei' : 'Auswahl herunterladen (ZIP)', on: { click: () => zipDialog(list, false) } }),
+      el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Auswahl beenden', on: { click: () => { selecting = false; selected.clear(); syncTiles(); renderBar(); } } })];
     bar.replaceChildren(...buttons.filter((x): x is HTMLElement => !!x));
   }
 
