@@ -439,7 +439,8 @@ async function admin(req: Request, env: Env, p: string[]): Promise<Response> {
     const slug = (typeof b.slug === 'string' && b.slug ? b.slug : slugify(`${b.date || ''}-${b.title || ''}`)).slice(0, 80).replace(/-+$/, '');
     if (!validSlug(slug)) return json({ error: 'Ungültige Adresse (nur a-z, 0-9, Bindestrich)' }, 400);
     if (await getMeta(env, slug)) return json({ error: 'Diese Adresse gibt es schon' }, 409);
-    const meta = cleanMeta({ slug, created: new Date().toISOString() }, b);
+    // Neue Galerien fragen vor dem Download standardmäßig nach der E-Mail (im Admin abschaltbar)
+    const meta = cleanMeta({ slug, created: new Date().toISOString(), gateDownload: true }, b);
     await saveMeta(env, meta);
     return json(meta, 201);
   }
