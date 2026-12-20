@@ -4,7 +4,7 @@
   "description": "Galerie für Alexsportsphotos (Cloudflare Worker + R2)",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/client/galerie.ts src/client/admin.ts --bundle --minify --format=iife --target=es2020 --outdir=public/assets",
+    "build": "esbuild src/client/galerie.ts src/client/admin.ts src/client/fokus.ts --bundle --minify --format=iife --target=es2020 --outdir=public/assets",
     "check": "tsc -p tsconfig.json && tsc -p src/client/tsconfig.json",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"

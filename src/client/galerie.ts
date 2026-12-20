@@ -1,6 +1,6 @@
 // Galerie-Ansicht: Raster, Großansicht, Auswahl, Favoriten, ZIP, „In Fotos speichern“
 import { formatSize, zipParts, type PageData } from '../shared';
-import { byId, el, errText } from './dom';
+import { byId, el, errText, keepFocus } from './dom';
 
 type Img = PageData['images'][number];
 
@@ -8,10 +8,14 @@ const D: PageData = JSON.parse(byId('data').textContent || '{}');
 const app = byId('app');
 const imgs = D.images;
 const SHARE_BATCH = 10; // so viele Originale auf einmal ans iPhone geben (Speicher)
+// „In Fotos/Galerie speichern“ (Teilen-Menü) nur auf Touch-Geräten (iPhone, iPad, Android); am PC wird heruntergeladen.
 const canShareFiles = (() => {
-  try { return !!navigator.canShare && navigator.canShare({ files: [new File([''], 'x.jpg', { type: 'image/jpeg' })] }); }
-  catch { return false; }
+  try {
+    if (!window.matchMedia('(pointer: coarse)').matches) return false;
+    return !!navigator.canShare && navigator.canShare({ files: [new File([''], 'x.jpg', { type: 'image/jpeg' })] });
+  } catch { return false; }
 })();
+const saveTo = /Android/i.test(navigator.userAgent) ? 'Galerie' : 'Fotos';
 const src = (size: 't' | 'm' | 'o', n: string) => `/i/${encodeURIComponent(D.slug)}/${size}/${encodeURIComponent(n)}`;
 
 /** Schickt JSON an die Galerie-API und wirft bei Fehlern den Text vom Server. */
@@ -128,7 +132,7 @@ function main(): void {
       const abort = () => { closeModal(); resolve(false); };
       const prog = el('progress', { max: batch.length, value: 0 });
       const info = el('p', { text: `Bilder werden geladen: 0 von ${batch.length}` });
-      const label = nb > 1 ? `Runde ${b + 1} von ${nb}` : 'In Fotos speichern';
+      const label = nb > 1 ? `Runde ${b + 1} von ${nb}` : `In ${saveTo} speichern`;
       modal.dataset.busy = '1';
       openModal(label, info, prog, el('div', { class: 'modal-actions' }, cancelBtn('Abbrechen', abort)));
       (async () => {
@@ -149,7 +153,7 @@ function main(): void {
         if (modal.hidden) return; // abgebrochen
         delete modal.dataset.busy;
         // Teilen braucht einen frischen Tipp, deshalb zweiter Knopf
-        const go = el('button', { class: 'btn', type: 'button', text: `${batch.length} Bilder in Fotos speichern` });
+        const go = el('button', { class: 'btn', type: 'button', text: `${batch.length} Bilder in ${saveTo} speichern` });
         go.addEventListener('click', async () => {
           try { await navigator.share({ files }); resolve(true); }
           catch (e) {
@@ -215,7 +219,7 @@ function main(): void {
     const buttons: (HTMLElement | false)[] = [count,
       el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: allSel ? 'Keine' : 'Alle', on: { click: () => { if (allSel) selected.clear(); else vis.forEach((i) => selected.add(i.n)); syncTiles(); renderBar(); } } }),
       el('button', { class: 'btn btn-ghost btn-small', type: 'button', disabled: !list.length, text: 'Zu Favoriten', on: { click: () => { list.forEach((i) => favs.add(i.n)); saveFavs(); syncTiles(); renderBar(); } } }),
-      canShareFiles && el('button', { class: 'btn btn-small', type: 'button', disabled: !list.length, text: 'In Fotos speichern', on: { click: () => shareFlow(list) } }),
+      canShareFiles && el('button', { class: 'btn btn-small', type: 'button', disabled: !list.length, text: `In ${saveTo} speichern`, on: { click: () => shareFlow(list) } }),
       el('button', { class: canShareFiles ? 'btn btn-ghost btn-small' : 'btn btn-small', type: 'button', disabled: !list.length, text: 'Als ZIP', on: { click: () => zipDialog(list, false) } }),
       el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Fertig', on: { click: () => { selecting = false; selected.clear(); syncTiles(); renderBar(); } } })];
     bar.replaceChildren(...buttons.filter((x): x is HTMLElement => !!x));
@@ -269,16 +273,17 @@ function main(): void {
   let lastFocus: HTMLElement | null = null;
   const curImg = () => imgs[cur]!;
   const lbImg = el('img', { alt: '' });
+  const lbBig = el('img', { alt: '', class: 'lb-big' });
   const lbCount = el('span');
   const lbSel = el('button', { class: 'btn btn-ghost', type: 'button' });
   const lbFav = el('button', { class: 'btn btn-ghost lb-fav', type: 'button', 'aria-pressed': 'false', on: { click: () => toggleFav(curImg().n) } }, heart(), el('span', { text: 'Favorit' }));
   const lb = el('div', { class: 'lb', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Großansicht' },
     el('div', { class: 'lb-top' }, lbCount, el('button', { class: 'icon-btn', type: 'button', text: 'Schließen ✕', on: { click: closeLb } })),
-    el('div', { class: 'lb-stage' }, lbImg,
+    el('div', { class: 'lb-stage' }, lbImg, lbBig,
       el('button', { class: 'lb-nav lb-prev', type: 'button', 'aria-label': 'Vorheriges Bild', text: '‹', on: { click: () => step(-1) } }),
       el('button', { class: 'lb-nav lb-next', type: 'button', 'aria-label': 'Nächstes Bild', text: '›', on: { click: () => step(1) } })),
     el('div', { class: 'lb-bottom' },
-      el('button', { class: 'btn', type: 'button', text: canShareFiles ? 'In Fotos speichern' : 'Herunterladen', on: { click: () => downloadOne(curImg()) } }),
+      el('button', { class: 'btn', type: 'button', text: canShareFiles ? `In ${saveTo} speichern` : 'Herunterladen', on: { click: () => downloadOne(curImg()) } }),
       lbFav, lbSel));
   document.body.append(lb);
   lbSel.addEventListener('click', () => {
@@ -289,7 +294,19 @@ function main(): void {
   });
   function showLb(): void {
     const im = curImg();
-    lbImg.src = src('m', im.n);
+    // Erst das kleine Vorschaubild (aus der Übersicht schon geladen), das große Bild wird im Hintergrund
+    // fertig geladen und entschlüsselt und dann auf einmal eingeblendet – nicht Stück für Stück von oben.
+    lbBig.classList.remove('in');
+    lbBig.removeAttribute('src');
+    lbImg.src = src('t', im.n);
+    const big = new Image();
+    big.src = src('m', im.n);
+    const show = (): void => {
+      if (curImg().n !== im.n) return;
+      lbBig.src = big.src;
+      requestAnimationFrame(() => lbBig.classList.add('in'));
+    };
+    big.decode().then(show, show);
     lbCount.textContent = `Nr. ${num(cur)}  ·  ${cur + 1} von ${imgs.length}`;
     lbFav.setAttribute('aria-pressed', String(favs.has(im.n)));
     lbSel.textContent = selected.has(im.n) ? 'Ausgewählt ✓' : 'Auswählen';
@@ -325,6 +342,9 @@ function main(): void {
     tx = null;
   });
 
+  const heroImg = document.querySelector<HTMLImageElement>('.hero-img');
+  const hp = /^(\d+) (\d+)$/.exec(heroImg?.dataset.pos || '');
+  if (heroImg && hp) keepFocus(heroImg, Number(hp[1]), Number(hp[2]));
   const heroActions = document.getElementById('hero-actions');
   if (heroActions) {
     heroActions.append(el('button', { class: 'btn btn-big', type: 'button', text: 'Alle herunterladen', on: { click: () => zipDialog(imgs, true) } }));

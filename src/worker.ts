@@ -444,10 +444,14 @@ async function admin(req: Request, env: Env, p: string[]): Promise<Response> {
     return json(meta, 201);
   }
   if (p[0] === 'leads' && m === 'GET') {
+    // ?g=<slug>: nur die E-Mails dieser Galerie
+    const g = new URL(req.url).searchParams.get('g') || '';
+    if (g && !validSlug(g)) return json({ error: 'Ungültige Galerie' }, 400);
+    const prefix = g ? `leads/${g}/` : 'leads/';
     const out: Record<string, string>[] = [];
     let cursor: string | undefined;
     do {
-      const r = await env.BUCKET.list({ prefix: 'leads/', cursor, include: ['customMetadata'] });
+      const r = await env.BUCKET.list({ prefix, cursor, include: ['customMetadata'] });
       for (const o of r.objects) out.push(o.customMetadata || {});
       cursor = r.truncated ? r.cursor : undefined;
     } while (cursor);
@@ -520,9 +524,10 @@ function cleanMeta(meta: Meta, b: Record<string, unknown>): Meta {
   return out;
 }
 
+/** Bildmitte als data-Attribut (Inline-Styles blockiert die CSP); fokus.js bzw. galerie.js setzen daraus object-position. */
 function coverStyle(pos: string | undefined): string {
   const m = /^(\d{1,3}) (\d{1,3})$/.exec(pos || '');
-  return m ? ` style="object-position:${Math.min(100, Number(m[1]))}% ${Math.min(100, Number(m[2]))}%"` : '';
+  return m ? ` data-pos="${Math.min(100, Number(m[1]))} ${Math.min(100, Number(m[2]))}"` : '';
 }
 
 function slugify(s: string): string {
@@ -610,6 +615,7 @@ async function overview(env: Env, url: URL): Promise<Response> {
   <section class="ov-head"><h1>Galerien</h1>
   <p>Spiele, die ich fotografiert habe. Gebuchte Teams bekommen ihren Link direkt von mir. Hier seht ihr, was ihr bekommt.</p></section>
   ${idx.length ? `<ul class="cards">${cards}</ul>` : '<p class="empty">Gerade ist keine Galerie öffentlich.</p>'}
+  <script src="/assets/fokus.js" defer></script>
 </main>`;
   return page({ title: 'Galerien | Alexsportsphotos', desc: 'Handball-Galerien von Alexsportsphotos', body, env, url });
 }

@@ -179,3 +179,9 @@ body.dark .gate-box input { border-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .tile img { transition: none; } }
 .g-reduced { padding: 10px 14px; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; }
 .g-reduced a { color: inherit; text-decoration: underline; }
+
+/* Großansicht: großes Bild blendet weich über das Vorschaubild */
+.lb-stage .lb-big { opacity: 0; transform: scale(1.015); transition: opacity .35s ease, transform .5s ease; }
+.lb-stage .lb-big.in { opacity: 1; transform: none; }
+.lb-stage .lb-big:not([src]) { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .lb-stage .lb-big { transition: none; transform: none; } }
