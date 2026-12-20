@@ -29,7 +29,8 @@ textarea { min-height: 80px; }
 .up-status { display: grid; gap: 6px; }
 .thumbs { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .thumbs figure { margin: 0; background: #fff; border-radius: 4px; overflow: hidden; }
-.thumbs img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+/* ganzes Bild (Hoch- und Querformat) in gleich großen Kacheln, damit das Raster gerade bleibt */
+.thumbs img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: #e9e6df; }
 .thumbs figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; padding: 4px; font-size: .78rem; align-items: center; }
 .thumbs figcaption span { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thumbs button { border: 0; background: none; font: 600 .78rem var(--text); color: var(--ink); cursor: pointer; padding: 6px 4px; }
