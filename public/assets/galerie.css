@@ -111,12 +111,13 @@ html { scroll-behavior: smooth; }
   .grid.selecting { padding-bottom: 140px; }
 }
 
-/* Bildraster in Zeilen, Reihenfolge bleibt chronologisch */
-.grid { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px var(--side) 48px; --row: 210px; }
+/* Bildraster in Zeilen, Reihenfolge bleibt chronologisch. Die Höhe folgt aus Breite und Seitenverhältnis,
+   deshalb sind alle Bilder einer Zeile gleich hoch und nichts wird abgeschnitten. --row ist die Mindesthöhe. */
+.grid { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; padding: 12px var(--side) 48px; --row: 210px; }
 .grid::after { content: ""; flex-grow: 999; }
 @media (max-width: 600px) { .grid { --row: 120px; gap: 4px; padding-inline: 4px; } }
-.tile { position: relative; flex-grow: var(--r, 1.5); flex-basis: calc(var(--row) * var(--r, 1.5)); height: var(--row); background: var(--court); overflow: hidden; }
-.tile-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.tile { position: relative; flex-grow: var(--r, 1.5); flex-basis: calc(var(--row) * var(--r, 1.5)); min-width: 0; aspect-ratio: var(--r, 1.5); background: var(--court); overflow: hidden; }
+.tile-open { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .tile img { width: 100%; height: 100%; object-fit: cover; transition: transform .15s; }
 .selecting .tile-open { cursor: pointer; }
 .num { position: absolute; left: 6px; bottom: 5px; font-size: .68rem; font-weight: 500; letter-spacing: .04em; color: rgba(255, 255, 255, .75); text-shadow: 0 1px 3px rgba(0, 0, 0, .8); pointer-events: none; font-variant-numeric: tabular-nums; }
